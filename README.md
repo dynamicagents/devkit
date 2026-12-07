@@ -62,7 +62,7 @@ export default {
 
   // `devkit-link-local`
   linkLocal: {
-    siblings: ["core"], // required checkouts
+    siblings: ["agents-core"], // required checkouts
     optional: ["g2a-protocol"] // packed when present
   }
 };

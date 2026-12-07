@@ -186,9 +186,10 @@ describe("the comment lexer", () => {
   });
 
   it("does not read an escaped slash in a regex as opening a block comment", async () => {
-    // The measurement: `/\/*$/` is in starter, and its `\/*` was read as opening
-    // a comment that ran to the next `*​/`, which put the code in between into a
-    // comment span. The reference below is in a string and must stay unread.
+    // The measurement: `/\/*$/` is in a consuming repository, and its `\/*`
+    // was read as opening a comment that ran to the next `*​/`, which put the
+    // code in between into a comment span. The reference below is in a string
+    // and must stay unread.
     const found = await failures({
       "src/a.ts": [
         'const trailing = url.replace(/\\/*$/, "/");',

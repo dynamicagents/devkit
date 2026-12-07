@@ -20,7 +20,7 @@ afterEach(clean);
 const LOCKFILE = '{\n  "name": "fixture",\n  "lockfileVersion": 3\n}\n';
 
 /** A repository with sibling checkouts beside it, as `link:local` expects. */
-function fixture({ siblings = ["core"], lockfile = LOCKFILE } = {}) {
+function fixture({ siblings = ["agents-core"], lockfile = LOCKFILE } = {}) {
   const files = { "repo/package.json": '{ "name": "fixture" }\n' };
   if (lockfile !== null) files["repo/package-lock.json"] = lockfile;
   for (const name of siblings)
@@ -58,16 +58,16 @@ const silent = () => {};
 
 describe("which checkouts it packs", () => {
   it("packs every required sibling and installs the tarballs", () => {
-    const { root } = fixture({ siblings: ["core", "plugins"] });
+    const { root } = fixture({ siblings: ["agents-core", "agents-plugins"] });
     const npm = runner({ rewrites: false });
 
     const { packed, tarballs } = linkLocal(
       root,
-      sections({ siblings: ["core", "plugins"] }),
+      sections({ siblings: ["agents-core", "agents-plugins"] }),
       { run: npm.run, log: silent }
     );
 
-    assert.deepEqual(packed, ["core", "plugins"]);
+    assert.deepEqual(packed, ["agents-core", "agents-plugins"]);
     assert.equal(tarballs.length, 2);
     assert.deepEqual(npm.calls, ["pack", "pack", "install"]);
   });
@@ -77,25 +77,25 @@ describe("which checkouts it packs", () => {
 
     assert.throws(
       () =>
-        linkLocal(root, sections({ siblings: ["core"] }), {
+        linkLocal(root, sections({ siblings: ["agents-core"] }), {
           run: runner().run,
           log: silent
         }),
-      /core not found at/
+      /agents-core not found at/
     );
   });
 
   it("skips an optional sibling that is not checked out", () => {
-    const { root } = fixture({ siblings: ["core"] });
+    const { root } = fixture({ siblings: ["agents-core"] });
     const said = [];
 
     const { packed } = linkLocal(
       root,
-      sections({ siblings: ["core"], optional: ["g2a-protocol"] }),
+      sections({ siblings: ["agents-core"], optional: ["g2a-protocol"] }),
       { run: runner({ rewrites: false }).run, log: (line) => said.push(line) }
     );
 
-    assert.deepEqual(packed, ["core"]);
+    assert.deepEqual(packed, ["agents-core"]);
     assert.ok(
       said.some((line) => /g2a-protocol not checked out/.test(line)),
       said.join("\n")
@@ -103,15 +103,15 @@ describe("which checkouts it packs", () => {
   });
 
   it("packs an optional sibling that is checked out", () => {
-    const { root } = fixture({ siblings: ["core", "g2a-protocol"] });
+    const { root } = fixture({ siblings: ["agents-core", "g2a-protocol"] });
 
     const { packed } = linkLocal(
       root,
-      sections({ siblings: ["core"], optional: ["g2a-protocol"] }),
+      sections({ siblings: ["agents-core"], optional: ["g2a-protocol"] }),
       { run: runner({ rewrites: false }).run, log: silent }
     );
 
-    assert.deepEqual(packed, ["core", "g2a-protocol"]);
+    assert.deepEqual(packed, ["agents-core", "g2a-protocol"]);
   });
 
   it("says which key is missing when the repository configured none", () => {
@@ -128,7 +128,7 @@ describe("the lockfile, afterwards", () => {
   it("is restored when the install rewrote it", () => {
     const { root } = fixture();
 
-    linkLocal(root, sections({ siblings: ["core"] }), {
+    linkLocal(root, sections({ siblings: ["agents-core"] }), {
       run: runner().run,
       log: silent
     });
@@ -144,7 +144,7 @@ describe("the lockfile, afterwards", () => {
 
     assert.throws(
       () =>
-        linkLocal(root, sections({ siblings: ["core"] }), {
+        linkLocal(root, sections({ siblings: ["agents-core"] }), {
           run: runner({ fail: true }).run,
           log: silent
         }),
@@ -160,7 +160,7 @@ describe("the lockfile, afterwards", () => {
   it("is removed when there was none before", () => {
     const { root } = fixture({ lockfile: null });
 
-    linkLocal(root, sections({ siblings: ["core"] }), {
+    linkLocal(root, sections({ siblings: ["agents-core"] }), {
       run: runner().run,
       log: silent
     });
@@ -172,7 +172,7 @@ describe("the lockfile, afterwards", () => {
     const { root } = fixture({ lockfile: null });
 
     assert.throws(() =>
-      linkLocal(root, sections({ siblings: ["core"] }), {
+      linkLocal(root, sections({ siblings: ["agents-core"] }), {
         run: runner({ fail: true }).run,
         log: silent
       })
@@ -184,7 +184,7 @@ describe("the lockfile, afterwards", () => {
   it("is left alone when the install did not touch it", () => {
     const { root } = fixture();
 
-    linkLocal(root, sections({ siblings: ["core"] }), {
+    linkLocal(root, sections({ siblings: ["agents-core"] }), {
       run: runner({ rewrites: false }).run,
       log: silent
     });
