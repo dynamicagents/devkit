@@ -35,13 +35,17 @@ has. Never resolve a path from this package's own location.
 
 ## Changing a check
 
-A consumer installs `^0.x`, which npm reads as `0.x.*` only. So:
+A consumer installs `^0.x`, which npm reads as `0.x.*` only, so a minor is a range
+every repository has to move by hand. It is kept for a change a repository's own
+`check` cannot report, which is the line dev-skills' `releases` skill holds for every
+package of the train:
 
-- **Patch** when no repository that passes today can fail after it: a clearer
-  message, a fix to a false failure, a new optional config key.
-- **Minor** when a repository that passes today might fail: a new check, a
-  check that now reads more, a config key that changed meaning. Each repository
-  then moves its range on purpose, and its own `check` is where it finds out.
+- **Patch** for anything `check` either passes or names: a clearer message, a fix
+  to a false failure, a new optional config key, and a new check or one that now
+  reads more, which fails naming what it found. It reaches each repository on its
+  next install, so it is tried against each before it is released.
+- **Minor** for what `check` cannot report: a config key that changed meaning, so a
+  repository's config asks for something else and nothing fails, and the Node floor.
 
 Bump with `npm version patch` or `npm version minor`, not by hand, so
 `package-lock.json` follows. How the bump publishes, and how to try a change in
