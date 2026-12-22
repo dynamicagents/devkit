@@ -76,8 +76,12 @@ allowlist without reasons becomes a silencer, and JSON has nowhere to write one.
 
 A version bump reaching `main` is what ships it: on the first green Test run for
 that commit, `release.yml` publishes to npm and then tags the release. A merge
-without a bump publishes nothing. The protocol is dev-agents'
-`.github/workflows/npm-release.yml`.
+without a bump publishes nothing.
+
+The protocol is `.github/workflows/npm-release.yml`, and every package of the
+train releases through it: each has a `release.yml` that holds the trigger and
+calls this one at `main`. It lives in this repository and not in the npm package,
+so a change to it reaches every package when it merges, with no version bump.
 
 To try a change in another repository before releasing it, `npm pack` here and
 install the tarball there with `npm install --no-save <path to the .tgz>`.
