@@ -6,6 +6,9 @@ commands from its own `package.json`; that file is the home of which commands a
 repository runs. What each command fails on, and every `devkit.config.mjs` key,
 is in README.md.
 
+This repository also holds the release protocol every package of the train calls,
+which is not in the package: "The release protocol", below.
+
 It exists because these checkers used to be a private copy in each repository,
 and fixes made to one copy never reached the others. A fix made here reaches
 every repository with one version bump, so a fix made anywhere else is the
@@ -50,6 +53,20 @@ package of the train:
 Bump with `npm version patch` or `npm version minor`, not by hand, so
 `package-lock.json` follows. How the bump publishes, and how to try a change in
 another repository before it does, is README.md, "Releasing".
+
+---
+
+## The release protocol
+
+`.github/workflows/npm-release.yml` is how every package of the train publishes,
+in both workspaces. Each calls it at `main`, so **merging a change to it ships
+that change to every package at once**, with no version bump and no range to
+hold anyone back. Its comments are the home of each guard and the reason for it.
+
+- **It takes no inputs.** What differs by package is that package's own
+  `release.yml`, `prepack` or `prepublishOnly`.
+- **Never rename or move it** without moving every caller first: a caller whose
+  `uses:` names nothing fails to start, and publishes nothing.
 
 ---
 
