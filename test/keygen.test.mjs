@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 import { generateSigningKey, keygenOptions } from "../src/lib/keygen.mjs";
 
 const BIN = fileURLToPath(new URL("../src/keygen.mjs", import.meta.url));
@@ -69,7 +70,8 @@ describe("what it is asked for", () => {
   for (const [what, args, message] of [
     ["no secret", ["--kid", "k"], /--secret is missing/],
     ["a name no shell takes", ["--secret", "MY-KEY"], /not a secret's name/],
-    ["an empty kid", ["--secret", "S", "--kid="], /--kid is empty/],
+    ["an empty kid", ["--secret", "S", "--kid="], /not a kid/],
+    ["a kid .env would cut short", ["--secret", "S", "--kid=k#2"], /not a kid/],
     ["an option it does not know", ["--secret", "S", "--kidd", "k"], /--kidd/]
   ])
     it(`refuses ${what}`, () => {
@@ -84,7 +86,8 @@ describe("devkit-keygen", () => {
     assert.equal(status, 0);
     const lines = stdout.split("\n").filter((l) => l.startsWith("MY_KEY="));
     assert.equal(lines.length, 1);
-    assert.equal(JSON.parse(lines[0].slice("MY_KEY=".length)).kid, "k-1");
+    // Read back as `.env` is, which is where the line is pasted.
+    assert.equal(JSON.parse(parseEnv(lines[0]).MY_KEY).kid, "k-1");
     assert.match(stdout, /wrangler secret put MY_KEY/);
   });
 

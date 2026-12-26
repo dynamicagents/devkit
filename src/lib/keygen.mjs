@@ -22,6 +22,13 @@ Prints a new Ed25519 private key. Nothing is written or sent anywhere.`;
 const SECRET_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /**
+ * What a `kid` may hold. It is printed inside an unquoted `.env` value, where a
+ * `#` starts a comment and cuts the key short, and quotes, spaces and `$` each
+ * mean something to one parser or another.
+ */
+const KID = /^[A-Za-z0-9._-]+$/;
+
+/**
  * What the command line asks for. An option it does not know is an error rather
  * than ignored: a mistyped `--kid` would otherwise print a key under an id
  * nobody chose.
@@ -41,7 +48,10 @@ export function keygenOptions(args, now = new Date()) {
     throw new Error(
       `"${values.secret}" is not a secret's name: use letters, digits and _.`
     );
-  if (values.kid === "") throw new Error("--kid is empty.");
+  if (values.kid !== undefined && !KID.test(values.kid))
+    throw new Error(
+      `"${values.kid}" is not a kid: use letters, digits, ".", "_" and "-".`
+    );
   return {
     help: false,
     secret: values.secret,
