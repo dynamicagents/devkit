@@ -1,16 +1,19 @@
 # AGENTS.md: working in `devkit`
 
-This package is the repo-level checkers the train's repositories share, and
-nothing else. Each repository installs it as a devDependency and calls its
-commands from its own `package.json`; that file is the home of which commands a
-repository runs. What each command fails on, and every `devkit.config.mjs` key,
-is in README.md.
+This package is the repo-level tooling the train's repositories share, and
+nothing else: checkers, and a signing key generator. Each repository installs it
+as a devDependency and calls its commands from its own `package.json`; that file
+is the home of which commands a repository runs. What each command does, and
+every `devkit.config.mjs` key, is in README.md.
+
+Tooling that both an agent repository and a gate repository need belongs here,
+and not in a package only one side runs on.
 
 This repository also holds the release protocol every package of the train calls,
 which is not in the package: "The release protocol", below.
 
-It exists because these checkers used to be a private copy in each repository,
-and fixes made to one copy never reached the others. A fix made here reaches
+It exists because this tooling used to be a private copy in each repository, and
+fixes made to one copy never reached the others. A fix made here reaches
 every repository with one version bump, so a fix made anywhere else is the
 problem this package was built to remove.
 
