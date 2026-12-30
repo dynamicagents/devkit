@@ -1,6 +1,6 @@
 {
   "name": "@dynamicagents/devkit",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "The repo-level tooling the Dynamic Agents repositories share: checkers for comment references, peer ranges, runtime types and publishing, a signing key generator, and a local cross-repo install.",
   "license": "Apache-2.0",
   "author": "Dynamic Agents",

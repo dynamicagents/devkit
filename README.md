@@ -17,7 +17,7 @@ live in `src/lib/`; the command prints them and sets the exit code.
 | `devkit-verify-runtime-types` | committed runtime types carrying a global `Env`                                           |
 | `devkit-verify-exports`       | built output that is not safe to publish                                                  |
 | `devkit-link-local`           | not a check: packs the sibling checkouts and installs them                                |
-| `devkit-keygen`               | not a check: prints a new signing key, as "A signing key" below says                      |
+| `devkit-keygen`               | generates a signing key and can fill its line in `.env`                                   |
 
 ## What a repository wires
 
@@ -40,24 +40,29 @@ A devDependency is not a dependency of what a repository publishes, so
 ## A signing key
 
 A gate and an agent each sign with an Ed25519 key they keep in a secret.
-`devkit-keygen` prints a new one as the line to paste into `.env`, and writes
-nothing:
+Copy `.env.example` to `.env` on first setup. With `--write-env`,
+`devkit-keygen` fills the named secret's empty line in `.env` in place:
 
 ```bash
-npx devkit-keygen --secret A2A_SIGNING_KEY --kid my-agent-1
+npx devkit-keygen --secret A2A_SIGNING_KEY --write-env
 ```
 
-`--secret` has no default, because the two sides name the secret differently. A
-repository with one key names it once, in its script, and
-`npm run keygen -- --kid my-agent-2` then makes the next:
+A second run keeps any existing value. If the secret has multiple assignments,
+keep a single line and rerun the command. Keep `.env` out of version control.
+
+`--secret` is required because gates and agents use different secret names. A
+project can set the name once in its `package.json`:
 
 ```jsonc
 "scripts": {
-  "keygen": "devkit-keygen --secret A2A_SIGNING_KEY"
+  "keygen": "devkit-keygen --secret A2A_SIGNING_KEY --write-env"
 }
 ```
 
-A new key needs a new `--kid`: the other side caches and pins the old one by it.
+Without `--write-env`, the command prints the assignment to stdout. For key
+rotation, use a fresh `kid`, since consumers cache and pin keys by that ID.
+The default uses a random UUID on every run. To choose an ID yourself, pass
+`--kid my-agent-2`.
 
 ## `devkit.config.mjs`
 

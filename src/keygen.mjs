@@ -1,16 +1,13 @@
 #!/usr/bin/env node
 /**
- * Print a new Ed25519 signing key for a gate or an agent.
- *
- * What the key holds, and why the secret's name has no default, live in
- * `lib/keygen.mjs`, which this prints the result of. It reads nothing of the
- * repository it runs in, so it runs from anywhere.
+ * Print a new Ed25519 signing key or fill its empty line in `.env`.
  *
  * ```sh
  * npm run keygen -- --kid my-key-2
  * ```
  */
 import { generateSigningKey, keygenOptions, USAGE } from "./lib/keygen.mjs";
+import { fillSigningKey } from "./lib/keygen-env.mjs";
 
 let options;
 try {
@@ -25,7 +22,22 @@ if (options.help) {
   process.exit(0);
 }
 
-const { secret, kid } = options;
+const { secret, kid, writeEnv } = options;
+if (writeEnv) {
+  try {
+    const wrote = fillSigningKey(secret, kid);
+    console.log(
+      wrote
+        ? `Wrote ${secret} to .env (kid: ${kid}).`
+        : `${secret} is already set in .env.`
+    );
+  } catch (error) {
+    console.error(`✗ ${error.message}`);
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
 console.log(`
 A new Ed25519 signing key (kid: ${kid})
 
