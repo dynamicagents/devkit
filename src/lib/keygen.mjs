@@ -8,15 +8,16 @@
  * Only the private half is made. Whoever holds it derives the public half and
  * serves that at its JWKS route, so there is nothing else to copy anywhere.
  */
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
 
-export const USAGE = `Usage: devkit-keygen --secret <NAME> [--kid <id>]
+export const USAGE = `Usage: devkit-keygen --secret <NAME> [--kid <id>] [--write-env]
 
-  --secret  the secret the key is for, such as A2A_SIGNING_KEY
-  --kid     the key's id; "key-" and today's date when left out
+  --secret     the secret the key is for, such as A2A_SIGNING_KEY
+  --kid        the key's id (defaults to "key-" followed by a random UUID)
+  --write-env  fill the secret's empty line in .env; keep an existing value
 
-Prints a new Ed25519 private key. Nothing is written or sent anywhere.`;
+Without --write-env, prints a new Ed25519 private key.`;
 
 /** What a shell, a `.env` file and Wrangler all accept as a name. */
 const SECRET_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -33,12 +34,13 @@ const KID = /^[A-Za-z0-9._-]+$/;
  * than ignored: a mistyped `--kid` would otherwise print a key under an id
  * nobody chose.
  */
-export function keygenOptions(args, now = new Date()) {
+export function keygenOptions(args) {
   const { values } = parseArgs({
     args,
     options: {
       secret: { type: "string" },
       kid: { type: "string" },
+      "write-env": { type: "boolean" },
       help: { type: "boolean", short: "h" }
     }
   });
@@ -55,7 +57,8 @@ export function keygenOptions(args, now = new Date()) {
   return {
     help: false,
     secret: values.secret,
-    kid: values.kid ?? `key-${now.toISOString().slice(0, 10)}`
+    kid: values.kid ?? `key-${randomUUID()}`,
+    writeEnv: values["write-env"] ?? false
   };
 }
 
