@@ -12,7 +12,17 @@ import { isDeepStrictEqual, parseEnv } from "node:util";
 import { generateSigningKey } from "./keygen.mjs";
 
 const ENV = ".env";
-const EMPTY_VALUE = /^(?:([ \t]*)(?:''|""|``))?([ \t]*(?:#.*)?)$/;
+const EMPTY_VALUE = /^(?:([ \t]*)(?:''|""|``))?([ \t]*)$/;
+
+// Match complete dotenv assignments before looking for a name. A quoted value
+// can span lines, including lines that look like assignments of their own.
+const QUOTED_VALUE = ["'", '"', "`"]
+  .map((quote) => String.raw`${quote}(?:\\${quote}|[^${quote}])*${quote}`)
+  .join("|");
+const ASSIGNMENT = new RegExp(
+  String.raw`^\s*(?:export\s+)?(?<name>[\w.-]+)(?<separator>\s*=|:\s+?)(?<value>\s*(?:${QUOTED_VALUE})|[^#\r\n]*)\s*(?:#[^\r\n]*)?$`,
+  "dgm"
+);
 
 function envPath() {
   try {
@@ -34,37 +44,29 @@ const parse = (contents) => parseEnv(contents.replace(/^\uFEFF/, ""));
 function fillPlaceholder(contents, secret, kid) {
   // Wrangler's dotenv parser accepts a colon followed by whitespace or a line
   // break before the equals sign. Either can shadow a normal assignment.
-  const definitions = contents.match(
-    new RegExp(String.raw`^\s*(?:export\s+)?${secret}(?:\s*=|:(?=\s))`, "gm")
+  const definitions = Array.from(contents.matchAll(ASSIGNMENT)).filter(
+    ({ groups }) => groups.name === secret
   );
-  if (definitions && definitions.length > 1)
+  if (definitions.length > 1)
     throw new Error(
       `.env has multiple ${secret} lines. Keep one before running keygen.`
     );
 
-  // Replace only a single-line assignment and preserve whitespace and comments.
-  const assignment = new RegExp(
-    String.raw`^([\uFEFF \t]*(?:export[ \t]+)?${secret}[ \t]*=)([^\r\n]*)`,
-    "gm"
-  );
-
+  const [match] = definitions;
   const values = parse(contents);
-  if (values[secret] === undefined)
+  if (!match || values[secret] === undefined)
     throw new Error(`.env needs an empty ${secret}= line.`);
   if (values[secret] !== "") return null;
 
-  const match = assignment.exec(contents);
-  const empty = match?.[2].match(EMPTY_VALUE);
+  const { separator, value } = match.groups;
+  const empty = /^[ \t]*=$/.test(separator) && value.match(EMPTY_VALUE);
   if (!empty) throw new Error(`.env needs a standalone empty ${secret}= line.`);
 
   const key = JSON.stringify(generateSigningKey(kid));
   const [, padding = "", suffix] = empty;
-  const updated = contents.replace(
-    assignment,
-    (_line, prefix) => `${prefix}${padding}${key}${suffix}`
-  );
-  // A line can be inside another value's multiline quotes. Check the parsed
-  // result before saving so only the intended binding is allowed to change.
+  const [start, end] = match.indices.groups.value;
+  const updated = `${contents.slice(0, start)}${padding}${key}${suffix}${contents.slice(end)}`;
+  // Check the parsed result before saving so only the intended binding changes.
   values[secret] = key;
   if (!isDeepStrictEqual(parse(updated), values))
     throw new Error(`.env needs a standalone empty ${secret}= line.`);

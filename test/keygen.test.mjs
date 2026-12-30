@@ -147,6 +147,22 @@ describe("devkit-keygen --write-env", () => {
     }
   });
 
+  it("ignores assignment-like lines inside other quoted values", () => {
+    for (const quote of ["'", '"', "`"]) {
+      const other = `OTHER=${quote}first\nMY_KEY=example\nlast${quote}\n`;
+      const cwd = repo({ ".env": `${other}MY_KEY=\n` });
+      const result = fill(cwd);
+      assert.equal(result.status, 0, result.stderr);
+      const after = readFileSync(path.join(cwd, ".env"), "utf8");
+      const { MY_KEY: key } = parseEnv(after);
+      assert.equal(JSON.parse(key).crv, "Ed25519");
+      assert.ok(
+        after === `${other}MY_KEY=${key}\n`,
+        "only the empty value changes"
+      );
+    }
+  });
+
   it("reports a missing file and leaves an in-progress write alone", () => {
     const cwd = repo({ ".env.example": "MY_KEY=\n" });
     const missing = fill(cwd);
