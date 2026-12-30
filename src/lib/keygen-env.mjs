@@ -32,24 +32,28 @@ function envPath() {
 const parse = (contents) => parseEnv(contents.replace(/^\uFEFF/, ""));
 
 function fillPlaceholder(contents, secret, kid) {
-  // The CLI already validated the name. Match only whole assignments and keep
-  // the rest of the file byte for byte, including inline comments and CRLF.
-  const assignment = new RegExp(
-    `^([\\uFEFF \\t]*(?:export[ \\t]+)?${secret}[ \\t]*=)([^\\r\\n]*)`,
-    "gm"
+  // Wrangler's dotenv parser accepts a colon followed by whitespace or a line
+  // break before the equals sign. Either can shadow a normal assignment.
+  const definitions = contents.match(
+    new RegExp(String.raw`^\s*(?:export\s+)?${secret}(?:\s*=|:(?=\s))`, "gm")
   );
-  const matches = [...contents.matchAll(assignment)];
-  if (matches.length > 1)
+  if (definitions && definitions.length > 1)
     throw new Error(
       `.env has multiple ${secret} lines. Keep one before running keygen.`
     );
+
+  // Replace only a single-line assignment and preserve whitespace and comments.
+  const assignment = new RegExp(
+    String.raw`^([\uFEFF \t]*(?:export[ \t]+)?${secret}[ \t]*=)([^\r\n]*)`,
+    "gm"
+  );
 
   const values = parse(contents);
   if (values[secret] === undefined)
     throw new Error(`.env needs an empty ${secret}= line.`);
   if (values[secret] !== "") return null;
 
-  const match = matches[0];
+  const match = assignment.exec(contents);
   const empty = match?.[2].match(EMPTY_VALUE);
   if (!empty) throw new Error(`.env needs a standalone empty ${secret}= line.`);
 

@@ -133,6 +133,8 @@ describe("devkit-keygen --write-env", () => {
       ["MY_KEY='existing'\n", 0, /already set/],
       ["MY_KEY=existing\nMY_KEY=\n", 1, /multiple MY_KEY/],
       ["MY_KEY=\nMY_KEY=existing\n", 1, /multiple MY_KEY/],
+      ["MY_KEY=\nMY_KEY: existing\n", 1, /multiple MY_KEY/],
+      ["MY_KEY=\nMY_KEY\n= existing\n", 1, /multiple MY_KEY/],
       ['OTHER="has\nMY_KEY=\ninside"\n', 1, /empty MY_KEY=/],
       ["OTHER=yes\n", 1, /empty MY_KEY=/]
     ]) {
